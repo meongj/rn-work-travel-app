@@ -13,13 +13,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
 
 const STORAGE_KEY = "@toDos";
+const IS_WORK_TYPE_STORAGE_KEY = "@type";
 
 export default function App() {
   const [working, setWorking] = useState(true);
   const [text, setText] = useState("");
   const [toDos, setToDos] = useState({});
-  const travel = () => setWorking(false);
-  const work = () => setWorking(true);
   const onChangeText = (payload) => setText(payload);
 
   const saveToDos = async (toSave) => {
@@ -40,6 +39,12 @@ export default function App() {
 
   useEffect(() => {
     loadToDos();
+
+    const loadType = async () => {
+      const s = await AsyncStorage.getItem(IS_WORK_TYPE_STORAGE_KEY);
+      if (s !== null) setWorking(JSON.parse(s));
+    };
+    loadType();
   }, []);
 
   const addToDo = () => {
@@ -70,17 +75,33 @@ export default function App() {
     return;
   };
 
+  const onPressType = async (type) => {
+    try {
+      const isWork = type === "work";
+      setWorking(isWork);
+      await AsyncStorage.setItem(
+        IS_WORK_TYPE_STORAGE_KEY,
+        JSON.stringify(isWork),
+      );
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={work}>
+        <TouchableOpacity onPress={() => onPressType("work")}>
           <Text
-            style={{ ...styles.btnText, color: working ? "white" : theme.grey }}
+            style={{
+              ...styles.btnText,
+              color: working ? "white" : theme.grey,
+            }}
           >
             Work
           </Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={travel}>
+        <TouchableOpacity onPress={() => onPressType("travel")}>
           <Text
             style={{
               ...styles.btnText,
