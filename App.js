@@ -11,6 +11,7 @@ import { theme } from "./colors";
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import FontAwesome from "@expo/vector-icons/FontAwesome";
+import { Checkbox } from "expo-checkbox";
 
 const STORAGE_KEY = "@toDos";
 const IS_WORK_TYPE_STORAGE_KEY = "@type";
@@ -19,6 +20,7 @@ export default function App() {
   const [working, setWorking] = useState(true);
   const [text, setText] = useState("");
   const [toDos, setToDos] = useState({});
+
   const onChangeText = (payload) => setText(payload);
 
   const saveToDos = async (toSave) => {
@@ -52,7 +54,7 @@ export default function App() {
       return;
     }
     // save to do
-    const newToDos = { ...toDos, [Date.now()]: { text, working } };
+    const newToDos = { ...toDos, [Date.now()]: { text, working, done: false } };
     setToDos(newToDos);
     saveToDos(newToDos);
     setText("");
@@ -86,6 +88,13 @@ export default function App() {
     } catch (e) {
       console.error(e);
     }
+  };
+
+  const toggleDone = (key) => {
+    const newToDos = { ...toDos };
+    newToDos[key].done = !newToDos[key].done;
+    setToDos(newToDos);
+    saveToDos(newToDos);
   };
 
   return (
@@ -125,16 +134,41 @@ export default function App() {
       </View>
 
       <ScrollView>
-        {Object.keys(toDos).map((key) =>
-          toDos[key].working === working ? (
-            <View key={key} style={styles.toDo}>
-              <Text style={styles.toDoText}>{toDos[key].text}</Text>
-              <TouchableOpacity onPress={() => deleteToDo(key)}>
-                <FontAwesome name="trash" size={28} color={theme.grey} />
-              </TouchableOpacity>
-            </View>
-          ) : null,
-        )}
+        {Object.keys(toDos)
+          .filter((key) => toDos[key].working === working)
+          .sort((a, b) =>
+            toDos[a].done === toDos[b].done ? 0 : toDos[a].done ? 1 : -1,
+          )
+          .map((key) =>
+            toDos[key].working === working ? (
+              <View key={key} style={styles.toDo}>
+                <Text
+                  style={{
+                    ...styles.toDoText,
+                    textDecorationLine: toDos[key].done ? "line-through" : "",
+                    textDecorationColor: toDos[key].done ? "grey" : "",
+                    color: toDos[key].done ? "grey" : "white",
+                  }}
+                >
+                  {toDos[key].text}
+                </Text>
+                <View style={styles.toDoBtn}>
+                  <TouchableOpacity>
+                    <Checkbox
+                      style={styles.checkbox}
+                      value={toDos[key].done}
+                      onValueChange={() => toggleDone(key)}
+                      color="#808000"
+                      hitSlop={{ top: 2, bottom: 2, left: 2, right: 2 }}
+                    />
+                  </TouchableOpacity>
+                  <TouchableOpacity onPress={() => deleteToDo(key)}>
+                    <FontAwesome name="trash" size={28} color={theme.grey} />
+                  </TouchableOpacity>
+                </View>
+              </View>
+            ) : null,
+          )}
       </ScrollView>
     </View>
   );
@@ -179,4 +213,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "500",
   },
+  toDoBtn: {
+    flexDirection: "row",
+    gap: 15,
+    alignItems: "center",
+  },
+  checkbox: {},
 });
