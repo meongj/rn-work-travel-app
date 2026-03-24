@@ -5,10 +5,12 @@ import {
   View,
   TextInput,
   ScrollView,
+  Alert,
 } from "react-native";
 import { theme } from "./colors";
 import { useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import FontAwesome from "@expo/vector-icons/FontAwesome";
 
 const STORAGE_KEY = "@toDos";
 
@@ -40,15 +42,32 @@ export default function App() {
     loadToDos();
   }, []);
 
-  const addToDo = async () => {
+  const addToDo = () => {
     if (text === "") {
       return;
     }
     // save to do
     const newToDos = { ...toDos, [Date.now()]: { text, working } };
     setToDos(newToDos);
-    await saveToDos(newToDos);
+    saveToDos(newToDos);
     setText("");
+  };
+
+  const deleteToDo = async (key) => {
+    Alert.alert("Delete To Do", "Are you sure?", [
+      { text: "Cancel" },
+      {
+        text: "I'm sure",
+        style: "destructive",
+        onPress: () => {
+          const newToDos = { ...toDos }; // 복사
+          delete newToDos[key]; // 삭제
+          setToDos(newToDos);
+          saveToDos(newToDos);
+        },
+      },
+    ]);
+    return;
   };
 
   return (
@@ -77,6 +96,7 @@ export default function App() {
           onSubmitEditing={addToDo}
           onChangeText={onChangeText}
           returnKeyType="done" // 완료
+          submitBehavior="submit"
           placeholder={working ? "Add a TO DO" : "Where do you want to go?"}
           style={styles.input}
           value={text}
@@ -88,6 +108,9 @@ export default function App() {
           toDos[key].working === working ? (
             <View key={key} style={styles.toDo}>
               <Text style={styles.toDoText}>{toDos[key].text}</Text>
+              <TouchableOpacity onPress={() => deleteToDo(key)}>
+                <FontAwesome name="trash" size={28} color={theme.grey} />
+              </TouchableOpacity>
             </View>
           ) : null,
         )}
@@ -121,11 +144,14 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   toDo: {
-    backgroundColor: theme.grey,
+    backgroundColor: theme.toDoBg,
     marginBottom: 10,
     paddingVertical: 20,
     paddingHorizontal: 20,
     borderRadius: 15,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   toDoText: {
     color: "white",
